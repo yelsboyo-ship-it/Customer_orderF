@@ -1,6 +1,34 @@
 const SUPA_URL = window.__SUPABASE_ENV__?.SUPA_URL || '';
 const SUPA_KEY = window.__SUPABASE_ENV__?.SUPA_KEY || '';
-const supabaseClient = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+const isDebugMode = window.location.hostname === 'localhost'
+  || window.location.hostname === '127.0.0.1'
+  || new URLSearchParams(window.location.search).has('debug');
+let supabaseClient = null;
+
+function debugLog(message, details) {
+  if (isDebugMode) console.debug(`[Supabase] ${message}`, details || '');
+}
+
+function initializeSupabase() {
+  const hasUrl = Boolean(SUPA_URL);
+  const hasKey = Boolean(SUPA_KEY);
+  const hasLibrary = Boolean(window.supabase && typeof window.supabase.createClient === 'function');
+  debugLog(`Supabase URL configured: ${hasUrl ? 'YES' : 'NO'}`);
+  debugLog(`Supabase key configured: ${hasKey ? 'YES' : 'NO'}`);
+
+  if (!hasUrl || !hasKey || !hasLibrary) {
+    console.error('Supabase configuration is missing or invalid.', {
+      urlConfigured: hasUrl,
+      keyConfigured: hasKey,
+      libraryLoaded: hasLibrary
+    });
+    return false;
+  }
+
+  supabaseClient = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  debugLog('Supabase client initialized: YES');
+  return true;
+}
 
 const CACHE_KEYS = {
   produce: 'osv_cache_produce_v1',
@@ -626,6 +654,7 @@ async function loadBankAccountsPublic(force = false) {
   const isInitial = state.isInitialLoading;
   
   try {
+    debugLog('Bank account query started');
     state.isBankAccountsLoading = true;
     
     const cached = !force && readCache(CACHE_KEYS.banks, CACHE_TTL_MS.banks);
@@ -653,7 +682,9 @@ async function loadBankAccountsPublic(force = false) {
     }));
     writeCache(CACHE_KEYS.banks, state.bankAccounts);
     populateBankSelect();
+    debugLog('Bank account query succeeded');
   } catch (error) {
+    debugLog('Bank account query failed', error.message || error);
     console.error('Could not load public bank accounts:', error);
     state.bankAccounts = state.bankAccounts || [];
     populateBankSelect();
@@ -864,6 +895,7 @@ async function loadProduce() {
   const isInitial = state.isInitialLoading;
   
   try {
+    debugLog('Produce query started');
     const cached = readCache(CACHE_KEYS.produce, CACHE_TTL_MS.produce);
     if (cached && cached.length) {
       state.produce = cached;
@@ -909,8 +941,10 @@ async function loadProduce() {
     renderAvailability();
     populateProduceOptions();
     writeCache(CACHE_KEYS.produce, state.produce);
+    debugLog('Produce query succeeded');
     
   } catch (error) {
+    debugLog('Produce query failed', error.message || error);
     console.error('Failed to load produce:', error);
     if (!state.produce.length) {
       if (productGrid) {
@@ -953,7 +987,9 @@ async function loadGallery() {
     state.galleryLoaded = true;
     renderGallery();
     writeCache(CACHE_KEYS.gallery, state.gallery);
+    debugLog('Gallery query succeeded');
   } catch (error) {
+    debugLog('Gallery query failed', error.message || error);
     console.error('Gallery load failed:', error);
     state.gallery = [];
     state.galleryLoaded = true;
@@ -1138,10 +1174,13 @@ function startProduceAvailabilityTimer() {
 }
 
 async function initialize() {
-  if (!SUPA_URL || !SUPA_KEY) {
+  refreshDomBindings();
+  if (!initializeSupabase()) {
     if (orderFormStatus) {
-      setFeedback(orderFormStatus, 'Supabase configuration is missing.', 'error');
+      setFeedback(orderFormStatus, 'Database connection is unavailable. Please refresh later.', 'error');
     }
+    if (productGrid) productGrid.innerHTML = '<div class="data-placeholder">Unable to connect to the database. Please refresh and try again.</div>';
+    if (availabilityTable) availabilityTable.innerHTML = '<div class="availability-row"><strong>Database connection unavailable.</strong><span class="badge unavailable">Error</span></div>';
     hideLoader();
     return;
   }
@@ -1150,7 +1189,6 @@ async function initialize() {
     state.isInitialLoading = true;
     showLoader();
     
-    refreshDomBindings();
     bindEvents();
     hydrateFromCache();
     setupGalleryLazyLoad();

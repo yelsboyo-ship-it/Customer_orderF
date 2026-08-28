@@ -5,9 +5,9 @@ services:
     buildCommand: node render-build.js
     staticPublishPath: ./Onestop_Veggies
     envVars:
-      - key: SUPABASE_URL
+      - key: SUPABASE_PROJECT_URL
         sync: false
-      - key: SUPABASE_ANON_KEY
+      - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
     routes:
       - type: rewrite

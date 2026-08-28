@@ -11,8 +11,8 @@ loaded from Supabase in the browser through the queries and RPCs in `script.js`.
    will use the root `render.yaml` file.
 3. Optionally add these environment variables to the `onestop-veggies` service
    if you want to override the configured Supabase project:
-   - `SUPABASE_URL`: the Supabase project URL
-   - `SUPABASE_ANON_KEY`: the Supabase publishable/anon key
+   - `SUPABASE_PROJECT_URL`: the Supabase project URL
+   - `SUPABASE_PUBLISHABLE_KEY`: the Supabase publishable/anon key
 4. Deploy. The build creates `Onestop_Veggies/config.js` from those variables,
    or uses the configured public project defaults, and the static service
    publishes that directory.

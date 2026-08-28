@@ -1,14 +1,14 @@
-const CACHE_NAME = 'onestop-veggies-v1';
+const CACHE_NAME = 'onestop-veggies-v2';
 const CACHE_FILES = [
   '/',
-  '/Onestop_Veggies/index.html',
-  '/Onestop_Veggies/styles.min.css',
-  '/Onestop_Veggies/script.min.js',
-  '/Onestop_Veggies/config.js',
-  '/Onestop_Veggies/sw-register.js',
-  '/Onestop_Veggies/offline.html',
-  '/Onestop_Veggies/404.html',
-  '/Onestop_Veggies/500.html'
+  '/index.html',
+  '/styles.css',
+  '/script.js',
+  '/config.js',
+  '/sw-register.js',
+  '/offline.html',
+  '/404.html',
+  '/500.html'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +31,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const networkFirst = ['/', '/index.html', '/config.js', '/script.js'].includes(requestUrl.pathname);
   event.respondWith(
+    networkFirst ? fetch(event.request).then((networkResponse) => {
+      if (networkResponse && networkResponse.status === 200) {
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse.clone()));
+      }
+      return networkResponse;
+    }).catch(() => caches.match(event.request)) :
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
