@@ -358,11 +358,13 @@ function getStatusMeta(item) {
 
 function isProduceVisible(item) {
   if (!item) return false;
-  const value = item.available_now;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') return value.toLowerCase() === 'true';
-  if (typeof value === 'number') return value === 1;
-  return false;
+  const isTruthyFlag = value => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') return value.toLowerCase() === 'true' || value === '1';
+    if (typeof value === 'number') return value === 1;
+    return false;
+  };
+  return isTruthyFlag(item.available_now) || isTruthyFlag(item.is_available);
 }
 
 function parseReadyDate(readyDate) {
