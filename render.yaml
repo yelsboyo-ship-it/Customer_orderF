@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: onestop-veggies
+    runtime: static
+    buildCommand: node render-build.js
+    staticPublishPath: ./Onestop_Veggies
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

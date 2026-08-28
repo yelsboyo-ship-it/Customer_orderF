@@ -1,14 +1,9 @@
 {
   "name": "stock_marketing_site",
   "version": "1.0.0",
-  "description": "",
+  "description": "Static Onestop Veggies storefront",
   "main": "script.js",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
+  "scripts": {},
   "keywords": [],
   "author": "",
   "license": "ISC",
